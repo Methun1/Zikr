@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>যিকির</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="যিকির">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f1f0ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1411" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>/* Amiri (SIL Open Font License), kept with the app so the Quranic marks show offline */
+@font-face { font-family: "Amiri"; font-weight: 400; font-display: swap; src: url("amiri.woff2") format("woff2"); }
+</style>
+<style>
+  :root {
+    --bg: #f1f0ea; --card: #ffffff; --text: #1d2621; --muted: #6f7a73; --line: #e3e3da; --chip: #ecebe3;
+    --accent: #0f6b4f; --accent-soft: #dfeee7; --gold: #b8892b; --gold-soft: #f6ecd6;
+    --arabic: "Amiri", "Traditional Arabic", "Geeza Pro", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0d1411; --card: #161f1b; --text: #eaf1ed; --muted: #8e9a94; --line: #25312c; --chip: #1f2a25;
+      --accent: #41c08f; --accent-soft: #163327; --gold: #ddb052; --gold-soft: #33291a; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { touch-action: manipulation; }
+  body { margin: 0 auto; max-width: 560px; background: var(--bg); color: var(--text);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Bengali", sans-serif;
+    padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px); -webkit-user-select: none; user-select: none; }
+  h1 { font-size: 26px; margin: 0; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .week { display: flex; gap: 6px; align-items: flex-end; height: 44px; margin: 12px 0 14px; }
+  .week div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: var(--muted); }
+  .week i { display: block; width: 100%; background: var(--accent); border-radius: 4px 4px 2px 2px; min-height: 2px; opacity: .85; }
+  .week .today i { background: var(--gold); }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
+  .chips button { flex: none; border: none; border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 14px; font-weight: 600;
+    background: var(--chip); color: var(--muted); }
+  .chips button.on { background: var(--accent); color: #fff; }
+  .set { display: block; width: 100%; border: none; border-radius: 14px; padding: 13px; font: inherit; font-weight: 700;
+    background: var(--accent-soft); color: var(--accent); margin-bottom: 12px; }
+  .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--card);
+    border-radius: 16px; padding: 14px 16px; margin-bottom: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .item .ar { font-family: var(--arabic); font-size: 22px; line-height: 1.6; direction: rtl; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .tr { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); background: var(--chip); border-radius: 10px; padding: 5px 9px; white-space: nowrap; }
+  .badge.done { background: var(--gold-soft); color: var(--gold); font-size: 15px; }
+  .item .fin { font-size: 13px; font-weight: 600; color: var(--gold); margin-top: 2px; }
+  .rounds { text-align: center; font-size: 15px; font-weight: 700; color: var(--gold); min-height: 22px; margin-top: 4px; }
+
+  /* counter */
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .link { background: none; border: none; color: var(--accent); font: inherit; font-size: 15px; font-weight: 600; padding: 6px 0; }
+  .link.muted { color: var(--muted); }
+  .bigar { font-family: var(--arabic); font-size: 30px; line-height: 1.8; direction: rtl; text-align: center; margin: 4px 0 6px; white-space: pre-line; }
+  .bigar.long { font-size: 24px; }
+  .bigar.vlong { font-size: 22px; line-height: 1.9; }
+  .tgt { display: block; margin: 0 auto; background: none; border: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; padding: 4px 8px; }
+  .edit { background: var(--card); border-radius: 16px; padding: 14px; margin-top: 8px; }
+  .edit .row { display: flex; gap: 8px; align-items: center; }
+  .edit input { flex: 1; min-width: 0; font: inherit; font-size: 20px; font-weight: 700; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--chip); color: var(--text); text-align: center; }
+  .edit .save { border: none; border-radius: 12px; padding: 12px 16px; font: inherit; font-weight: 700; background: var(--accent); color: #fff; }
+  .edit .quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .edit .quick button, .edit .act button { border: none; border-radius: 10px; padding: 9px 12px; font: inherit; font-weight: 600; background: var(--chip); color: var(--text); }
+  .edit .act { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ctr { text-align: center; color: var(--muted); font-size: 15px; }
+  .mean { text-align: center; font-size: 14.5px; margin-top: 6px; }
+  .stage { text-align: center; margin-top: 8px; font-weight: 700; color: var(--accent); min-height: 22px; }
+  .tap { display: grid; place-items: center; margin: 14px auto 8px; width: min(78vw, 300px); aspect-ratio: 1; position: relative; border: none; background: none; padding: 0; }
+  .tap svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .tap .bgc { fill: var(--card); stroke: var(--chip); }
+  .tap .fg { fill: none; stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .12s; }
+  .tap.complete .fg { stroke: var(--gold); }
+  .tap .num { position: relative; font-size: 64px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); line-height: 1; }
+  .tap .of { position: relative; font-size: 15px; color: var(--muted); margin-top: 4px; }
+  .tap .inner { display: flex; flex-direction: column; align-items: center; }
+  .tap:active .num { transform: scale(.97); }
+  .tap:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 50%; }
+  .ctl { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
+  .ctl button { flex: 1; border: none; border-radius: 12px; padding: 12px; font: inherit; font-weight: 700; background: var(--chip); color: var(--text); }
+  .ctl button.next { background: var(--accent); color: #fff; }
+  .ctl button.next.glow { background: var(--gold); }
+  details { background: var(--card); border-radius: 14px; padding: 12px 14px; margin-top: 14px; font-size: 14px; }
+  summary { font-weight: 600; color: var(--muted); }
+  details p { margin: 8px 0 0; }
+  .today { text-align: center; color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .toast { position: fixed; left: 16px; right: 16px; top: calc(env(safe-area-inset-top) + 10px); background: var(--text); color: var(--bg);
+    padding: 12px 14px; border-radius: 12px; font-size: 15px; font-weight: 600; transform: translateY(-160%); transition: transform .25s; z-index: 10; }
+  .toast.show { transform: none; }
+  @media (prefers-reduced-motion: reduce) { .tap .fg, .toast { transition: none; } }
+</style>
+<style>
+  .head { display: flex; justify-content: space-between; align-items: center; }
+  .gear { background: none; border: none; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; padding: 6px 0; }
+  .sync { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .sync.err { color: #c0392b; }
+  .panel { background: var(--card); border-radius: 16px; padding: 16px; margin: 12px 0; }
+  .panel h2 { font-size: 18px; margin: 0 0 6px; }
+  .panel p, .panel li { font-size: 14px; color: var(--muted); }
+  .panel ol { padding-left: 18px; margin: 8px 0 12px; }
+  .panel label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+  .panel input { width: 100%; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--chip); color: var(--text); -webkit-user-select: text; user-select: text; }
+  .panel .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .panel button { border: none; border-radius: 12px; padding: 11px 14px; font: inherit; font-weight: 700; background: var(--chip); color: var(--text); }
+  .panel button.primary { background: var(--accent); color: #fff; flex: 1; }
+  .panel .msg { font-size: 14px; margin-top: 10px; min-height: 20px; }
+  .panel .msg.err { color: #c0392b; }
+</style>
+</head>
+<body>
+
+  <!-- first run and settings: connect to the Google Sheet -->
+  <section id="setup" hidden>
+    <div class="head"><h1>যিকির</h1><button class="gear" id="setupClose" hidden>Done</button></div>
+    <div class="panel">
+      <h2>Connect your Zikr sheet</h2>
+      <p>Your zikr list and counts live in your "Zikr list" Google Sheet. Counting works offline; new counts are sent to the sheet whenever you are online.</p>
+      <ol>
+        <li>Make the small "Zikr Sync" script once (the steps are in the README).</li>
+        <li>Paste its web app address (ends in <b>/exec</b>) and your private key below.</li>
+      </ol>
+      <label for="cfgUrl">Sync address</label>
+      <input id="cfgUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+      <label for="cfgKey">Private key</label>
+      <input id="cfgKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="from the Zikr Sync script log">
+      <div class="row"><button class="primary" id="cfgSave">Connect</button><button id="cfgOff" hidden>Disconnect</button></div>
+      <div class="msg" id="cfgMsg"></div>
+    </div>
+    <div class="panel" id="syncPanel" hidden>
+      <h2>Sync</h2>
+      <p id="syncInfo"></p>
+      <div class="row"><button class="primary" id="syncNow">Sync now</button></div>
+    </div>
+  </section>
+
+  <!-- list -->
+  <section id="home">
+    <div class="head"><h1>যিকির</h1><button class="gear" id="gear">Settings</button></div>
+    <div class="sub" id="sum">Loading…</div>
+    <div class="sync" id="syncLine"></div>
+    <div class="week" id="week"></div>
+    <div class="chips" id="cats"></div>
+    <button class="set" id="setBtn" hidden></button>
+    <div id="list"></div>
+  </section>
+
+  <!-- counter -->
+  <section id="counter" hidden>
+    <div class="top">
+      <button class="link" id="back">‹ List</button>
+      <span class="sub" id="pos"></span>
+      <button class="link muted" id="langBtn">বাংলা</button>
+    </div>
+    <div class="bigar" id="ar"></div>
+    <div class="ctr" id="tr"></div>
+    <div class="mean" id="mean"></div>
+    <div class="stage" id="stage"></div>
+    <button class="tap" id="tap" aria-label="Count">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bgc" cx="60" cy="60" r="54" stroke-width="8"/><circle class="fg" id="ring" cx="60" cy="60" r="54" stroke-width="8"/></svg>
+      <span class="inner"><span class="num" id="num">0</span><span class="of" id="of"></span></span>
+    </button>
+    <button class="tgt" id="tgtBtn"></button>
+    <div class="edit" id="edit" hidden>
+      <div class="row"><input id="tgtIn" type="number" inputmode="numeric" min="0" max="100000" aria-label="My count"><button class="save" id="tgtSave">Save</button></div>
+      <div class="quick" id="quick"></div>
+      <div class="act"><button id="tgtDefault"></button><button id="tgtFree">Free count (no target)</button><button id="tgtCancel">Cancel</button></div>
+    </div>
+    <div class="ctl">
+      <button id="minus" aria-label="Undo one">−1</button>
+      <button id="reset">Reset</button>
+      <button class="next" id="next">Next ›</button>
+    </div>
+    <div class="rounds" id="roundLine"></div>
+    <div class="today" id="todayLine"></div>
+    <details><summary>When, virtue and source</summary><p id="when"></p><p id="virtue"></p><p class="sub" id="src"></p></details>
+  </section>
+
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = { get(k, d) { try { const v = localStorage.getItem('zk-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+                  set(k, v) { try { localStorage.setItem('zk-' + k, JSON.stringify(v)); } catch (e) {} } };
+
+  let D = null, CAT = store.get('cat', null), LANG = store.get('lang', 'bn');
+  let CFG = store.get('cfg', null);                    // { url, key } of the Zikr Sync script
+  let queue = [], qi = 0, cur = null, session = 0;   // session = taps in the current, unfinished round
+  let roundT = 0;                                      // target of the current round (33, 66, 99 … for a base of 33)
+  // Taps not yet in the sheet, per zikr and day: { "3|2026-12-11": { id, day, n, name } }.
+  // inflight = the batch being sent (kept until the sheet confirms it, then resent with the same id).
+  let pending = store.get('pend2', {});
+  let inflight = store.get('inflight', null);
+
+  /* ---------- data ---------- */
+  const dayNow = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  function api(action, extra, method) {
+    if (!CFG) return Promise.reject(new Error('Not connected'));
+    const body = Object.assign({ key: CFG.key, action: action }, extra || {});
+    const req = method === 'GET'
+      ? fetch(CFG.url + '?' + new URLSearchParams({ key: CFG.key, action: action }).toString(), { cache: 'no-store' })
+      : fetch(CFG.url, { method: 'POST', body: JSON.stringify(body) });   // plain-text body: no CORS preflight
+    return req.then(r => { if (!r.ok) throw new Error('Sheet replied ' + r.status); return r.json(); })
+      .then(d => { if (d && d.error) throw new Error(d.error); return d; });
+  }
+  // Saved copy of the sheet so the app opens instantly and works offline.
+  function saveD() { store.set('data', { items: D.items, counts: D.counts, days: D.days, synced: D.synced }); }
+  function applyServer(r) {
+    if (r.items) D.items = r.items.map(x => Object.assign({}, x));
+    if (r.counts) D.counts = r.counts;
+    (r.week || []).forEach(w => { D.days[w.day] = w.total; });
+    D.synced = Date.now(); saveD();
+  }
+  function load() {
+    const saved = store.get('data', null);
+    if (saved && saved.items && saved.items.length) {
+      D = { items: saved.items, counts: saved.counts || {}, days: saved.days || {}, synced: saved.synced || 0 };
+      renderHome();
+    }
+    if (!CFG) { if (!D) showSetup(true); return; }
+    refresh();
+  }
+  // Send anything waiting first (so the sheet's totals include it), then reload the list and totals.
+  function refresh() {
+    setSync('Syncing…');
+    return flush(true).then(() => api('load', null, 'GET')).then(r => {
+      if (!D) D = { items: [], counts: {}, days: {}, synced: 0 };
+      applyServer(r); setSync(); if (!$('home').hidden || !cur) renderHome(); else renderToday();
+    }).catch(e => { setSync('Offline: ' + e.message, true); if (!D) showSetup(true, e.message); });
+  }
+  const sumOf = (o, id) => Object.values(o || {}).reduce((a, p) => a + (p.id === id ? p.n : 0), 0);
+  const inflightMap = () => inflight ? Object.fromEntries(inflight.list.map((p, i) => [i, p])) : {};
+  // All-time count = what the sheet has + taps still on the phone.
+  const today = id => (D.counts[id] || 0) + sumOf(pending, id) + sumOf(inflightMap(), id);
+  const targetOf = id => { const x = D.items.find(y => y.id === id); return x ? x.target : 0; };
+  // Rounds grow: round 1 needs 1×target, round 2 needs 2×target, round 3 needs 3×target …
+  // Each round counts from 0. From the all-time total we work out finished rounds and the
+  // place in the current round. Example, target 33: 55 taps = round 1 done (33) + 22 of 66.
+  function prog(base, total) {
+    if (!base) return { k: 0, p: total, rt: 0 };
+    let k = 0, used = 0;
+    while (used + base * (k + 1) <= total) { k++; used += base * k; }
+    return { k: k, p: total - used, rt: base * (k + 1) };
+  }
+  const rounds = id => prog(targetOf(id), today(id)).k;
+  const partial = id => prog(targetOf(id), today(id)).p;
+  const roundTarget = id => prog(targetOf(id), today(id)).rt;
+  const resume = x => { const g = prog(x.target, today(x.id)); roundT = g.rt; return g.p; };
+  const times = n => `${n} time${n === 1 ? '' : 's'}`;
+
+  let fT, sending = null;
+  function queueSync() { store.set('pend2', pending); clearTimeout(fT); fT = setTimeout(() => flush(), 1500); }
+  // Sends waiting taps. A batch keeps its id until the sheet confirms it, so a resend after a
+  // lost reply is not counted twice.
+  function flush(quiet) {
+    if (!CFG) return Promise.resolve();
+    if (sending) return sending;
+    if (!inflight) {
+      const list = Object.values(pending).filter(p => p.n);
+      if (!list.length) return Promise.resolve();
+      inflight = { batch: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), list: list };
+      pending = {}; store.set('pend2', pending); store.set('inflight', inflight);
+    }
+    if (!quiet) setSync('Saving…');
+    sending = api('add', { batch: inflight.batch, list: inflight.list }).then(r => {
+      inflight = null; store.set('inflight', null); applyServer(r); sending = null; setSync();
+      if (!$('home').hidden) renderHome(); else renderToday();
+      if (Object.keys(pending).length) queueSync();
+    }).catch(e => { sending = null; setSync('Not saved yet (' + e.message + '). It will retry.', true); setTimeout(() => flush(true), 15000); });
+    return sending;
+  }
+  function addTap(n) {
+    const day = dayNow(), k = cur.id + '|' + day;
+    const p = pending[k] || { id: cur.id, day: day, n: 0, name: (cur.tr ? cur.tr.split(':')[0] : preview(cur.ar)).slice(0, 60) };
+    p.n += n; pending[k] = p; queueSync();
+  }
+  function setSync(msg, err) {
+    const waiting = Object.values(pending).reduce((a, p) => a + Math.abs(p.n), 0) + (inflight ? inflight.list.reduce((a, p) => a + Math.abs(p.n), 0) : 0);
+    const el = $('syncLine');
+    if (!CFG) { el.textContent = 'Not connected to the sheet: counts stay on this phone.'; el.className = 'sync err'; return; }
+    el.className = 'sync' + (err ? ' err' : '');
+    el.textContent = msg || (waiting ? `${waiting} not saved to the sheet yet` :
+      D && D.synced ? 'Saved to your sheet · ' + new Date(D.synced).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
+  }
+
+  /* ---------- home ---------- */
+  // In the list, show the first line after "Bismillah..." so each surah is recognisable.
+  const preview = ar => { const ls = ar.split('\n'); return (ls.length > 1 && /^بِسۡمِ|^بِسْمِ ٱللَّهِ ٱلرَّحۡمَٰنِ/.test(ls[0]) ? ls[1] : ls[0]); };
+  function renderHome() {
+    const cats = [...new Set(D.items.map(x => x.cat))];
+    if (!CAT || cats.indexOf(CAT) < 0) CAT = cats[0];
+    const tot = D.items.reduce((a, x) => a + today(x.id), 0);
+    const allRounds = D.items.reduce((a, x) => a + (x.target ? rounds(x.id) : 0), 0);
+    $('sum').textContent = `All time: ${tot.toLocaleString()} counted · ${allRounds.toLocaleString()} rounds finished`;
+    const week = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() - i * 86400000));
+      const phone = Object.values(pending).concat(inflight ? inflight.list : []).reduce((a, p) => a + (p.day === d ? p.n : 0), 0);
+      week.push({ day: d, total: Math.max(0, (D.days[d] || 0) + phone) });
+    }
+    const max = Math.max(1, ...week.map(w => w.total));
+    $('week').innerHTML = week.map((w, i) => `<div class="${i === 6 ? 'today' : ''}"><i style="height:${Math.max(2, 30 * w.total / max)}px" title="${w.total}"></i>${
+      new Date(w.day + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'narrow' })}</div>`).join('');
+    setSync();
+    $('cats').innerHTML = cats.map(c => `<button class="${c === CAT ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+    const items = D.items.filter(x => x.cat === CAT);
+    $('setBtn').hidden = items.length < 2;
+    $('setBtn').textContent = `Start all ${items.length} in order ›`;
+    $('list').innerHTML = items.map((x, i) => {
+      const c = today(x.id), r = x.target ? rounds(x.id) : 0;
+      return `<div class="item" data-i="${i}"><div style="min-width:0"><div class="ar">${esc(preview(x.ar))}</div><div class="tr">${esc(x.tr)}</div>
+          ${r ? `<div class="fin">✓ Finished ${times(r)}</div>` : ''}</div>
+        <span class="badge ${r && !partial(x.id) ? 'done' : ''}">${x.target ? `${partial(x.id)} / ${roundTarget(x.id)}` : c}</span></div>`;
+    }).join('');
+  }
+  $('cats').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; CAT = b.dataset.c; store.set('cat', CAT); renderHome(); });
+  $('list').addEventListener('click', e => {
+    const el = e.target.closest('[data-i]'); if (!el) return;
+    const items = D.items.filter(x => x.cat === CAT);
+    open([items[el.dataset.i]], 0);
+  });
+  $('setBtn').onclick = () => open(D.items.filter(x => x.cat === CAT), 0);
+
+  /* ---------- counter ---------- */
+  function open(list, i) {
+    queue = list; qi = i; cur = queue[qi]; session = resume(cur);
+    $('home').hidden = true; $('counter').hidden = false; window.scrollTo(0, 0);
+    renderCounter();
+  }
+  const R = 2 * Math.PI * 54;
+  $('ring').style.strokeDasharray = R;
+
+  function stageInfo() {
+    if (!cur.stages.length || roundT !== cur.target) return null;   // parts only apply to round 1
+    let acc = 0;
+    for (const s of cur.stages) { if (session < acc + s.n) return { s, at: session - acc }; acc += s.n; }
+    const last = cur.stages[cur.stages.length - 1]; return { s: last, at: last.n };
+  }
+  function renderCounter() {
+    $('ar').textContent = cur.ar;
+    $('ar').classList.toggle('long', cur.ar.length > 80 && cur.ar.length <= 250);
+    $('ar').classList.toggle('vlong', cur.ar.length > 250);
+    $('edit').hidden = true;
+    $('tr').textContent = cur.tr;
+    // The English column may be gone from the sheet: then only Bangla is shown and the switch hides.
+    $('mean').textContent = LANG === 'en' && cur.en ? cur.en : (cur.bn || cur.en);
+    $('langBtn').hidden = !(cur.en && cur.bn);
+    $('langBtn').textContent = LANG === 'bn' ? 'English' : 'বাংলা';
+    $('pos').textContent = queue.length > 1 ? `${qi + 1} of ${queue.length} · ${cur.cat}` : cur.cat;
+    $('when').textContent = cur.when ? 'When: ' + cur.when : '';
+    $('virtue').textContent = cur.virtue ? 'Virtue: ' + cur.virtue : '';
+    $('src').textContent = cur.src ? 'Source: ' + cur.src : '';
+    $('next').textContent = qi < queue.length - 1 ? 'Next ›' : 'Finish';
+    renderCount();
+  }
+  function renderCount() {
+    const T = cur.target ? roundT : 0, done = T && session >= T;
+    $('num').textContent = session;
+    const rd = T ? rounds(cur.id) : 0;
+    $('of').textContent = T ? (done ? `of ${T} · tap for round ${rd + 1} (${cur.target * (rd + 1)})` : `of ${T} · round ${rd + 1}`) : 'tap to count';
+    $('roundLine').textContent = rd ? `✓ Finished ${times(rd)} in total` : '';
+    $('tgtBtn').textContent = (cur.target ? `Base ${cur.target} (round n = ${cur.target} × n)` : 'No target') + (cur.custom ? ' · my count' : '') + ' · change';
+    const frac = T ? Math.min(1, session / T) : (session % 100) / 100;
+    $('ring').style.strokeDashoffset = R * (1 - frac);
+    $('tap').classList.toggle('complete', !!done);
+    $('next').classList.toggle('glow', !!done);
+    const st = stageInfo();
+    $('stage').textContent = done ? 'Complete. Alhamdulillah.' : st ? `${st.s.name} · ${st.at} / ${st.s.n}` : '';
+    renderToday();
+  }
+  function renderToday() { if (cur) $('todayLine').textContent = `All-time count: ${today(cur.id).toLocaleString()}`; }
+
+  function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+  function count() {
+    if (cur.target && session >= roundT) {                    // finished: the next tap starts a new, bigger round from 0
+      const g = prog(cur.target, today(cur.id)); session = g.p; roundT = g.rt;
+    }
+    const T = cur.target ? roundT : 0;
+    session++;
+    addTap(1);                                                  // finished rounds are worked out from the total
+    const st = stageInfo();
+    if (T && session === T) { buzz([60, 60, 120]); if (queue.length > 1 && qi < queue.length - 1) setTimeout(() => { if (session >= T) go(1); }, 1100); }
+    else if (st && st.at === 0 && session > 0) buzz(80);    // moved to next part (e.g. 33 → Alhamdulillah)
+    else buzz(8);
+    renderCount();
+  }
+  // Count on pointerdown for speed; ignore the synthetic click that follows.
+  $('tap').addEventListener('pointerdown', e => { e.preventDefault(); count(); });
+  $('tap').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); count(); } });
+  $('minus').onclick = () => {
+    if (session <= 0) return;
+    session--; addTap(-1); renderCount();                     // stepping back from 33 to 32 un-finishes that round
+  };
+  $('reset').onclick = () => {
+    if ($('reset').dataset.sure !== '1') { $('reset').dataset.sure = '1'; $('reset').textContent = 'Tap again'; setTimeout(() => { $('reset').dataset.sure = ''; $('reset').textContent = 'Reset'; }, 2500); return; }
+    $('reset').dataset.sure = ''; $('reset').textContent = 'Reset';
+    if (session) { addTap(-session); session = 0; renderCount(); }   // clears only the current round
+  };
+  function go(d) {
+    if (qi + d >= queue.length) { home(); toast('Done. May Allah accept it.'); return; }
+    qi += d; cur = queue[qi]; session = resume(cur); renderCounter();
+  }
+  $('next').onclick = () => go(1);
+
+  /* ---------- my count ---------- */
+  $('tgtBtn').onclick = () => {
+    $('edit').hidden = !$('edit').hidden;
+    $('tgtIn').value = cur.target || '';
+    $('tgtDefault').textContent = `Sheet default (${cur.defTarget || 'free'})`;
+    $('quick').innerHTML = [3, 7, 10, 11, 33, 34, 70, 100, 300, 500, 1000].map(n => `<button data-n="${n}">${n}</button>`).join('');
+  };
+  $('quick').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) saveTarget(Number(b.dataset.n)); });
+  $('tgtSave').onclick = () => { const v = $('tgtIn').value.trim(); if (v === '' || !(Number(v) >= 0)) return toast('Type a number'); saveTarget(Math.round(Number(v))); };
+  $('tgtFree').onclick = () => saveTarget(0);
+  $('tgtDefault').onclick = () => saveTarget(null);
+  $('tgtCancel').onclick = () => { $('edit').hidden = true; };
+  function saveTarget(n) {
+    // apply at once on the phone, then save to the sheet
+    const id = cur.id;
+    cur.target = n === null ? cur.defTarget : n; cur.custom = n !== null;
+    if (cur.target !== cur.defTarget) cur.stages = [];
+    session = resume(cur);                                      // recount the current round against the new target
+    $('edit').hidden = true; renderCount();
+    saveD();
+    api('target', { id: id, n: n }).then(d => {
+      applyServer(d);
+      queue = queue.map(x => D.items.find(y => y.id === x.id) || x);
+      if (cur && cur.id === id) { cur = queue[qi]; session = resume(cur); renderCount(); }
+      toast(n === null ? 'Back to the sheet default' : n === 0 ? 'Free count, no target' : `Target set to ${n}`);
+    }).catch(e => toast(CFG ? 'Saved on this phone only: ' + e.message : 'Saved on this phone'));
+  }
+  $('back').onclick = home;
+  $('langBtn').onclick = () => { LANG = LANG === 'bn' ? 'en' : 'bn'; store.set('lang', LANG); renderCounter(); };
+  function home() { $('counter').hidden = true; $('home').hidden = false; cur = null; flush(); renderHome(); }
+
+  let tt;
+  function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2400); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(true); else if (CFG && D) refresh(); });
+  window.addEventListener('online', () => flush());
+
+  /* ---------- settings ---------- */
+  function showSetup(first, err) {
+    $('home').hidden = true; $('counter').hidden = true; $('setup').hidden = false;
+    $('setupClose').hidden = !D; $('cfgOff').hidden = !CFG; $('syncPanel').hidden = !CFG;
+    $('cfgUrl').value = CFG ? CFG.url : ''; $('cfgKey').value = CFG ? CFG.key : '';
+    $('cfgMsg').textContent = err ? 'Could not reach the sheet: ' + err : ''; $('cfgMsg').className = 'msg' + (err ? ' err' : '');
+    const waiting = Object.values(pending).reduce((a, p) => a + Math.abs(p.n), 0) + (inflight ? inflight.list.length : 0);
+    $('syncInfo').textContent = (D && D.synced ? 'Last saved to the sheet: ' + new Date(D.synced).toLocaleString('en-GB') + '. ' : '') +
+      (waiting ? 'Some counts are still waiting on this phone.' : 'Nothing waiting.');
+  }
+  $('gear').onclick = () => showSetup(false);
+  $('setupClose').onclick = () => { $('setup').hidden = true; $('home').hidden = false; renderHome(); };
+  $('cfgSave').onclick = () => {
+    const url = $('cfgUrl').value.trim(), key = $('cfgKey').value.trim();
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) { $('cfgMsg').textContent = 'The address should start with https://script.google.com/ and end with /exec'; $('cfgMsg').className = 'msg err'; return; }
+    if (key.length < 8) { $('cfgMsg').textContent = 'Paste the private key from the script log.'; $('cfgMsg').className = 'msg err'; return; }
+    const old = CFG; CFG = { url: url, key: key };
+    $('cfgMsg').textContent = 'Connecting…'; $('cfgMsg').className = 'msg';
+    api('load', null, 'GET').then(r => {
+      store.set('cfg', CFG);
+      if (!D) D = { items: [], counts: {}, days: {}, synced: 0 };
+      applyServer(r); flush(true);
+      $('setup').hidden = true; $('home').hidden = false; renderHome();
+      toast(`Connected · ${D.items.length} zikr loaded`);
+    }).catch(e => { CFG = old; $('cfgMsg').textContent = 'Could not connect: ' + e.message; $('cfgMsg').className = 'msg err'; });
+  };
+  $('cfgOff').onclick = () => {
+    if ($('cfgOff').dataset.sure !== '1') { $('cfgOff').dataset.sure = '1'; $('cfgOff').textContent = 'Tap again to disconnect'; return; }
+    CFG = null; store.set('cfg', null); $('cfgOff').dataset.sure = ''; $('cfgOff').textContent = 'Disconnect';
+    showSetup(false); toast('Disconnected. Counts now stay on this phone.');
+  };
+  $('syncNow').onclick = () => refresh().then(() => showSetup(false));
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  load();
+</script>
+</body>
+</html>
