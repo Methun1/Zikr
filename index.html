@@ -53,6 +53,17 @@
   .item .fin { font-size: 13px; font-weight: 600; color: var(--gold); margin-top: 2px; }
   .rounds { text-align: center; font-size: 15px; font-weight: 700; color: var(--gold); min-height: 22px; margin-top: 4px; }
 
+  /* timer */
+  .timer { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 2px 0 14px; }
+  .timer button { border: none; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 15px; font-weight: 700;
+    font-variant-numeric: tabular-nums; background: var(--chip); color: var(--text); }
+  .timer button.up { background: var(--gold-soft); color: var(--gold); }
+  .timer button.paused { opacity: .55; }
+  .tmPick { background: var(--card); border-radius: 16px; padding: 12px; margin: 0 0 8px; text-align: center; }
+  .tmPick .sub { margin-bottom: 8px; }
+  .tmPick div { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .tmPick button { border: none; border-radius: 10px; padding: 9px 12px; font: inherit; font-weight: 600; background: var(--chip); color: var(--text); }
+  .tmPick button.on { background: var(--accent); color: #fff; }
   /* counter */
   .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .link { background: none; border: none; color: var(--accent); font: inherit; font-size: 15px; font-weight: 600; padding: 6px 0; }
@@ -155,6 +166,12 @@
       <button class="link" id="back">‹ List</button>
       <span class="sub" id="pos"></span>
       <button class="link muted" id="langBtn">বাংলা</button>
+    </div>
+    <div class="timer"><button id="tmBtn" aria-label="Timer">⏱ <span id="tmText">0:00</span></button></div>
+    <div class="tmPick" id="tmPick" hidden>
+      <div class="sub">Countdown: the phone beeps when the time is up</div>
+      <div id="tmOpts"></div>
+      <div style="margin-top:8px"><button id="tmRestart">Restart from 0:00</button></div>
     </div>
     <div class="bigar" id="ar"></div>
     <div class="ctr" id="tr"></div>
@@ -296,7 +313,8 @@
     if (!CAT || cats.indexOf(CAT) < 0) CAT = cats[0];
     const tot = D.items.reduce((a, x) => a + today(x.id), 0);
     const allRounds = D.items.reduce((a, x) => a + (x.target ? rounds(x.id) : 0), 0);
-    $('sum').textContent = `All time: ${tot.toLocaleString()} counted · ${allRounds.toLocaleString()} rounds finished`;
+    const tmin = Math.floor((zTime[dayKey()] || 0) / 60);
+    $('sum').textContent = `All time: ${tot.toLocaleString()} counted · ${allRounds.toLocaleString()} rounds finished` + (tmin ? ` · Today: ${tmin} min of zikr` : '');
     const week = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() - i * 86400000));
@@ -326,10 +344,60 @@
   });
   $('setBtn').onclick = () => open(D.items.filter(x => x.cat === CAT), 0);
 
+  /* ---------- timer ---------- */
+  // Runs while the counter is on screen; pauses when you leave the app or go back to the list.
+  // tmGoal (minutes, 0 = none) is remembered; zTime keeps minutes of zikr per day on this phone.
+  let tmGoal = store.get('tmGoal', 0), zTime = store.get('ztime', {}), tmSec = 0, tmRang = false, tmLast = 0, tmOn = false, actx = null;
+  const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  function tmStart() { tmOn = true; tmLast = Date.now(); drawTimer(); }
+  function tmStop() { tmTick(); tmOn = false; store.set('ztime', zTime); drawTimer(); }
+  function tmTick() {
+    if (!tmOn || document.hidden) { tmLast = Date.now(); return; }
+    const now = Date.now(), dt = Math.min(5, (now - tmLast) / 1000); tmLast = now;   // a long gap (phone asleep) is not counted
+    tmSec += dt; const k = dayKey(); zTime[k] = (zTime[k] || 0) + dt;
+    if (tmGoal && !tmRang && tmSec >= tmGoal * 60) { tmRang = true; timeUp(); }
+    drawTimer();
+  }
+  setInterval(() => { tmTick(); if (tmOn && Math.round(tmSec) % 15 === 0) store.set('ztime', zTime); }, 1000);
+  function drawTimer() {
+    const b = $('tmBtn');
+    b.classList.toggle('up', !!tmGoal && tmRang); b.classList.toggle('paused', !tmOn);
+    $('tmText').textContent = !tmGoal ? mmss(tmSec)
+      : tmRang ? `✓ ${tmGoal} min done · ${mmss(tmSec)}` : `${mmss(Math.max(0, tmGoal * 60 - tmSec))} left`;
+  }
+  // Sound needs a tap to be allowed on iPhone, so the audio is switched on with the first count.
+  function unlockAudio() { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} }
+  function beep() {
+    try {
+      unlockAudio(); const t0 = actx.currentTime;
+      [0, 0.35, 0.7].forEach(off => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.frequency.value = 880; o.connect(g); g.connect(actx.destination);
+        g.gain.setValueAtTime(0.0001, t0 + off); g.gain.exponentialRampToValueAtTime(0.35, t0 + off + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.25);
+        o.start(t0 + off); o.stop(t0 + off + 0.3);
+      });
+    } catch (e) {}
+  }
+  function timeUp() { beep(); buzz([300, 150, 300, 150, 300]); toast(`${tmGoal} minutes done. You can keep going.`); }
+  $('tmBtn').onclick = () => {
+    $('tmPick').hidden = !$('tmPick').hidden;
+    $('tmOpts').innerHTML = [0, 3, 5, 10, 15, 20, 30, 45, 60].map(n => `<button data-m="${n}" class="${n === tmGoal ? 'on' : ''}">${n ? n + ' min' : 'No countdown'}</button>`).join('');
+  };
+  $('tmOpts').addEventListener('click', e => {
+    const b = e.target.closest('[data-m]'); if (!b) return;
+    unlockAudio(); tmGoal = Number(b.dataset.m); store.set('tmGoal', tmGoal); tmRang = tmGoal && tmSec >= tmGoal * 60;
+    $('tmPick').hidden = true; drawTimer();
+    toast(tmGoal ? `Countdown ${tmGoal} minutes` : 'Countdown off');
+  });
+  $('tmRestart').onclick = () => { tmSec = 0; tmRang = false; $('tmPick').hidden = true; drawTimer(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) store.set('ztime', zTime); tmLast = Date.now(); });
+
   /* ---------- counter ---------- */
   function open(list, i) {
     queue = list; qi = i; cur = queue[qi]; session = resume(cur);
     $('home').hidden = true; $('counter').hidden = false; window.scrollTo(0, 0);
+    $('tmPick').hidden = true; tmSec = 0; tmRang = false; tmStart();
     renderCounter();
   }
   const R = 2 * Math.PI * 54;
@@ -390,7 +458,7 @@
     renderCount();
   }
   // Count on pointerdown for speed; ignore the synthetic click that follows.
-  $('tap').addEventListener('pointerdown', e => { e.preventDefault(); count(); });
+  $('tap').addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); count(); });
   $('tap').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); count(); } });
   $('minus').onclick = () => {
     if (session <= 0) return;
@@ -436,7 +504,7 @@
   }
   $('back').onclick = home;
   $('langBtn').onclick = () => { LANG = LANG === 'bn' ? 'en' : 'bn'; store.set('lang', LANG); renderCounter(); };
-  function home() { $('counter').hidden = true; $('home').hidden = false; cur = null; flush(); renderHome(); }
+  function home() { tmStop(); $('counter').hidden = true; $('home').hidden = false; cur = null; flush(); renderHome(); }
 
   let tt;
   function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2400); }

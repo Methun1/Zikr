@@ -1,6 +1,6 @@
 // Keeps the app working offline. The page itself is fetched fresh when online (so updates
 // show up), and taken from the cache when offline. Requests to Google are never cached.
-const CACHE = 'zikr-v1';
+const CACHE = 'zikr-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'amiri.woff2', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
