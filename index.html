@@ -15,12 +15,17 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>/* Amiri (SIL Open Font License), kept with the app so the Quranic marks show offline */
 @font-face { font-family: "Amiri"; font-weight: 400; font-display: swap; src: url("amiri.woff2") format("woff2"); }
+/* King Fahd Complex Mushaf font, used unmodified under its licence (KFGQPC-font-license.txt).
+   Characters it lacks or draws differently are drawn in Amiri (see unicode-range). */
+@font-face { font-family: "KFGQPC Hafs"; font-display: swap; src: url("KFGQPC-Uthmanic-HAFS.otf") format("opentype");
+  /* Arabic letters and marks only. The Arabic comma (U+060C), whose glyph in this font is a dot, and ﷺ ﴿ ﴾ : come from Amiri. */
+  unicode-range: U+0020, U+0600-060B, U+060D-06FF, U+0750-077F, U+08A0-08FF, U+FE70-FEFF; }
 </style>
 <style>
   :root {
     --bg: #f1f0ea; --card: #ffffff; --text: #1d2621; --muted: #6f7a73; --line: #e3e3da; --chip: #ecebe3;
     --accent: #0f6b4f; --accent-soft: #dfeee7; --gold: #b8892b; --gold-soft: #f6ecd6;
-    --arabic: "Amiri", "Traditional Arabic", "Geeza Pro", serif;
+    --arabic: "KFGQPC Hafs", "Amiri", "Traditional Arabic", "Geeza Pro", serif;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #0d1411; --card: #161f1b; --text: #eaf1ed; --muted: #8e9a94; --line: #25312c; --chip: #1f2a25;
@@ -68,7 +73,7 @@
   .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .link { background: none; border: none; color: var(--accent); font: inherit; font-size: 15px; font-weight: 600; padding: 6px 0; }
   .link.muted { color: var(--muted); }
-  .bigar { font-family: var(--arabic); font-size: 30px; line-height: 1.8; direction: rtl; text-align: center; margin: 4px 0 6px; white-space: pre-line; }
+  .bigar { font-family: var(--arabic); font-size: 30px; line-height: 2.1; -webkit-text-stroke: .02em currentColor; direction: rtl; text-align: center; margin: 4px 0 6px; white-space: pre-line; }
   .bigar.long { font-size: 24px; }
   .bigar.vlong { font-size: 22px; line-height: 1.9; }
   .tgt { display: block; margin: 0 auto; background: none; border: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; padding: 4px 8px; }
@@ -307,6 +312,8 @@
 
   /* ---------- home ---------- */
   // In the list, show the first line after "Bismillah..." so each surah is recognisable.
+  // The Mushaf font draws a circle around ayah numbers by itself, so "﴿٢٥٥﴾" becomes just "٢٥٥".
+  const arText = t => String(t || '').replace(/\s*﴿\s*([٠-٩]+)\s*﴾/g, ' $1');
   const preview = ar => { const ls = ar.split('\n'); return (ls.length > 1 && /^بِسۡمِ|^بِسْمِ ٱللَّهِ ٱلرَّحۡمَٰنِ/.test(ls[0]) ? ls[1] : ls[0]); };
   function renderHome() {
     const cats = [...new Set(D.items.map(x => x.cat))];
@@ -331,7 +338,7 @@
     $('setBtn').textContent = `Start all ${items.length} in order ›`;
     $('list').innerHTML = items.map((x, i) => {
       const c = today(x.id), r = x.target ? rounds(x.id) : 0;
-      return `<div class="item" data-i="${i}"><div style="min-width:0"><div class="ar">${esc(preview(x.ar))}</div><div class="tr">${esc(x.tr)}</div>
+      return `<div class="item" data-i="${i}"><div style="min-width:0"><div class="ar">${esc(arText(preview(x.ar)))}</div><div class="tr">${esc(x.tr)}</div>
           ${r ? `<div class="fin">✓ Finished ${times(r)}</div>` : ''}</div>
         <span class="badge ${r && !partial(x.id) ? 'done' : ''}">${x.target ? `${partial(x.id)} / ${roundTarget(x.id)}` : c}</span></div>`;
     }).join('');
@@ -410,7 +417,7 @@
     const last = cur.stages[cur.stages.length - 1]; return { s: last, at: last.n };
   }
   function renderCounter() {
-    $('ar').textContent = cur.ar;
+    $('ar').textContent = arText(cur.ar);
     $('ar').classList.toggle('long', cur.ar.length > 80 && cur.ar.length <= 250);
     $('ar').classList.toggle('vlong', cur.ar.length > 250);
     $('edit').hidden = true;
